@@ -1,6 +1,8 @@
 name: Test automation
 
 on:
+  pull_request:
+    branches: [main] # validate before merge
   push:
     branches: [main] # runs on every merge / push to main
   workflow_dispatch:
@@ -18,10 +20,31 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  static-checks:
+    name: Static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - name: Locators and test data are consistent
+        run: npm run validate
+      - name: Feature files and step definitions match (dry run)
+        run: npm run test:dry
+
+  smoke:
+    name: Smoke tests
+    needs: static-checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -37,13 +60,24 @@ jobs:
 
       - run: npm ci
 
-      - name: Install Playwright browser
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.BROWSER }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright browser and OS dependencies
         run: npx playwright install --with-deps ${{ env.BROWSER }}
 
       - name: Cucumber smoke tests
         run: npx cucumber-js --tags @smoke
 
-      - name: Upload Cucumber report and failure videos
+      - name: Flaky scenario report
+        if: ${{ !cancelled() }}
+        run: npm run report:flaky
+
+      - name: Upload Cucumber report, JSON, screenshots, traces and videos
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:

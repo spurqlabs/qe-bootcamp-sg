@@ -1,6 +1,8 @@
 {
   "baseUrl": "https://www.demoblaze.com",
   "browser": "chromium",
+  "workers": 1,
+  "trace": "retain-on-failure",
   "retries": 2,
   "video": "retain-on-failure",
   "headless": true,

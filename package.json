@@ -8,14 +8,28 @@
     "test:bdd:qa": "cross-env ENV=qa cucumber-js",
     "test:bdd:stage": "cross-env ENV=stage cucumber-js",
     "test:bdd:prod": "cross-env ENV=prod cucumber-js",
-    "test:smoke": "cucumber-js --tags @smoke"
+    "test:smoke": "cucumber-js --tags @smoke",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "validate": "tsx utils/validateProject.ts",
+    "test:dry": "cucumber-js --dry-run",
+    "report:flaky": "tsx utils/flakyReport.ts",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run validate && npm run test:dry"
   },
   "devDependencies": {
     "@cucumber/cucumber": "^13.3.0",
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.49.0",
     "@types/node": "^22.0.0",
     "cross-env": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.77.0"
   }
 }

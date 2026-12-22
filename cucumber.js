@@ -7,6 +7,13 @@ module.exports = {
     requireModule: ['tsx/cjs'],
     require: ['steps/**/*.ts'],
     retry: config.retries,
-    format: ['progress', 'html:cucumber-report/report.html'],
+    parallel: config.workers > 1 ? config.workers : 0,
+    format: [
+      'progress',
+      'html:cucumber-report/report.html',
+      'json:cucumber-report/cucumber.json',
+      // raw event stream, used by utils/flakyReport.ts
+      'message:cucumber-report/messages.ndjson',
+    ],
   },
 };

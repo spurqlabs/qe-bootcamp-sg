@@ -1,4 +1,14 @@
-import { Before, After, Status, BeforeAll, AfterAll, setWorldConstructor, setDefaultTimeout, World, IWorldOptions } from '@cucumber/cucumber';
+import {
+  Before,
+  After,
+  Status,
+  BeforeAll,
+  AfterAll,
+  setWorldConstructor,
+  setDefaultTimeout,
+  World,
+  IWorldOptions,
+} from '@cucumber/cucumber';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Browser, BrowserContext, Page, chromium, firefox, webkit } from '@playwright/test';
@@ -16,9 +26,14 @@ export class CustomWorld extends World {
 setWorldConstructor(CustomWorld);
 setDefaultTimeout(config.timeouts.test);
 
-const VIDEO_DIR = path.resolve(__dirname, '..', 'cucumber-report', 'videos');
+const REPORT_DIR = path.resolve(__dirname, '..', 'cucumber-report');
+const VIDEO_DIR = path.join(REPORT_DIR, 'videos');
+const TRACE_DIR = path.join(REPORT_DIR, 'traces');
+const SCREENSHOT_DIR = path.join(REPORT_DIR, 'screenshots');
 const launchers = { chromium, firefox, webkit };
 let browser: Browser;
+
+const fileSafe = (text: string) => text.replace(/[^a-z0-9]+/gi, '_');
 
 BeforeAll(async () => {
   console.log(`Running on ENV=${config.env} BROWSER=${config.browser} URL=${config.baseUrl}`);
@@ -34,23 +49,40 @@ Before(async function (this: CustomWorld, { pickle }) {
   });
   this.context.setDefaultTimeout(config.timeouts.action);
   this.context.setDefaultNavigationTimeout(config.timeouts.navigation);
+  if (config.trace !== 'off') {
+    await this.context.tracing.start({ screenshots: true, snapshots: true, sources: true });
+  }
   this.page = await this.context.newPage();
 });
 
 After(async function (this: CustomWorld, { result, pickle, willBeRetried }) {
+  const failed = result?.status === Status.FAILED;
+  // unique per attempt so retries never overwrite each other
+  const id = `${fileSafe(pickle.name)}${failed ? `_${willBeRetried ? 'retry-pending_' : ''}${Date.now()}` : ''}`;
+
+  if (failed) {
+    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+    const png = await this.page.screenshot({ path: path.join(SCREENSHOT_DIR, `${id}.png`), fullPage: true });
+    await this.attach(png, 'image/png');
+  }
+
+  if (config.trace !== 'off') {
+    const keep = config.trace === 'on' || failed;
+    await this.context.tracing.stop(keep ? { path: path.join(TRACE_DIR, `${id}.zip`) } : undefined);
+    if (keep) console.log(`Trace saved: ${path.join(TRACE_DIR, `${id}.zip`)} (npx playwright show-trace <file>)`);
+  }
+
   const video = this.page.video();
   await this.context.close(); // finalizes the video file
-  if (!video) return;
-  const failed = result?.status === Status.FAILED;
-  if (config.video === 'on' || failed) {
-    const name = pickle.name.replace(/[^a-z0-9]+/gi, '_');
-    const suffix = willBeRetried ? `_retry-pending_${Date.now()}` : failed ? `_${Date.now()}` : '';
-    const target = path.join(VIDEO_DIR, `${name}${suffix}.webm`);
-    await video.saveAs(target);
-    await this.attach(fs.readFileSync(target), 'video/webm');
-    console.log(`Video saved: ${target}`);
+  if (video) {
+    if (config.video === 'on' || failed) {
+      const target = path.join(VIDEO_DIR, `${id}.webm`);
+      await video.saveAs(target);
+      await this.attach(fs.readFileSync(target), 'video/webm');
+      console.log(`Video saved: ${target}`);
+    }
+    await video.delete();
   }
-  await video.delete();
 });
 
 AfterAll(async () => {

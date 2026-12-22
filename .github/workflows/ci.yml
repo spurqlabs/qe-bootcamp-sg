@@ -1,0 +1,53 @@
+name: Test automation
+
+on:
+  push:
+    branches: [main] # runs on every merge / push to main
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Target environment
+        type: choice
+        options: [qa, stage, prod]
+        default: qa
+      browser:
+        description: Browser
+        type: choice
+        options: [chromium, firefox, webkit]
+        default: chromium
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ENV: ${{ inputs.env || 'qa' }}
+      BROWSER: ${{ inputs.browser || 'chromium' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps ${{ env.BROWSER }}
+
+      - name: Cucumber smoke tests
+        run: npx cucumber-js --tags @smoke
+
+      - name: Upload Cucumber report and failure videos
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-report-${{ env.ENV }}-${{ env.BROWSER }}
+          path: cucumber-report/
+          if-no-files-found: ignore
+          retention-days: 14

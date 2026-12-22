@@ -1,0 +1,6 @@
+{
+  "Home page displays the product categories": {
+    "title": "STORE",
+    "categories": ["Phones", "Laptops", "Monitors"]
+  }
+}

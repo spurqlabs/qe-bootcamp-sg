@@ -1,0 +1,4 @@
+{
+  "categoriesHeader": { "strategy": "role", "role": "link", "name": "CATEGORIES", "exact": true },
+  "categoryLink": { "strategy": "role", "role": "link", "name": "{name}", "exact": true }
+}

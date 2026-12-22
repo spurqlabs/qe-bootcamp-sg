@@ -1,0 +1,21 @@
+{
+  "name": "qe-bootcamp-sg",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:bdd": "cucumber-js",
+    "test:bdd:headed": "cross-env HEADED=1 cucumber-js",
+    "test:bdd:qa": "cross-env ENV=qa cucumber-js",
+    "test:bdd:stage": "cross-env ENV=stage cucumber-js",
+    "test:bdd:prod": "cross-env ENV=prod cucumber-js",
+    "test:smoke": "cucumber-js --tags @smoke"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.0.0",
+    "cross-env": "^10.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

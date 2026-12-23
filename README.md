@@ -36,14 +36,22 @@ Per-run overrides (environment variables, work with `npx cross-env`):
 | Variable                                     | Effect                            |
 | -------------------------------------------- | --------------------------------- |
 | `ENV=qa\|stage\|prod`                        | which `config/<env>.json` to load |
-| `BROWSER=chromium\|firefox\|webkit`          | browser                           |
+| `BROWSER=chromium\|firefox\|webkit`          | browser(s), comma-separated       |
 | `HEADED=1`                                   | show the browser                  |
 | `BASE_URL=<url>`                             | override the base URL             |
 | `RETRIES=<n>`                                | retries for failed scenarios      |
 | `WORKERS=<n>`                                | parallel workers                  |
 | `VIDEO` / `TRACE=off\|on\|retain-on-failure` | failure capture                   |
 
-Example: `npx cross-env ENV=stage BROWSER=firefox WORKERS=4 cucumber-js --tags @smoke`
+Example: `npx cross-env ENV=stage BROWSER=firefox WORKERS=4 npm run test:smoke`
+
+### Multiple browsers
+
+`"browser"` in `config/<env>.json` takes one browser or a comma-separated list, e.g. `"chromium,firefox"`
+(`BROWSER=chromium,webkit` overrides it). The `test:*` npm scripts run the whole suite once per browser, in order,
+through `utils/runBrowsers.ts`; every browser runs even if an earlier one fails, and the exit code is non-zero if any
+failed. With several browsers, reports go to `cucumber-report/<browser>/`; with one, to `cucumber-report/`.
+Running `cucumber-js` directly uses only the first listed browser.
 
 ## Failure diagnostics
 

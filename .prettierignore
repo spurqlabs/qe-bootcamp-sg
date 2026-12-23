@@ -4,3 +4,4 @@ cucumber-report/
 .vscode/
 .mcp.json
 package-lock.json
+.claude/

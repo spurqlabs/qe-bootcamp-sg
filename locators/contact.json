@@ -1,0 +1,11 @@
+{
+  "contactLink": { "strategy": "css", "value": "a[data-target=\"#exampleModal\"]" },
+  "dialog": { "strategy": "css", "value": "#exampleModal" },
+  "dialogTitle": { "strategy": "css", "value": "#exampleModalLabel" },
+  "emailInput": { "strategy": "css", "value": "#recipient-email" },
+  "nameInput": { "strategy": "css", "value": "#recipient-name" },
+  "messageInput": { "strategy": "css", "value": "#message-text" },
+  "sendButton": { "strategy": "css", "value": "#exampleModal button[onclick=\"send()\"]" },
+  "closeButton": { "strategy": "css", "value": "#exampleModal .modal-footer button.btn-secondary" },
+  "closeIcon": { "strategy": "css", "value": "#exampleModal .modal-header button.close" }
+}

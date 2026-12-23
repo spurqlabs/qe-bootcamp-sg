@@ -9,7 +9,8 @@ const CAPTURE_MODES: CaptureMode[] = ['off', 'on', 'retain-on-failure'];
 
 export interface EnvConfig {
   baseUrl: string;
-  browser: BrowserName;
+  /** Browser(s) to run on: a single name or a comma-separated list, e.g. "chromium,firefox". */
+  browser: string;
   headless: boolean;
   video: CaptureMode;
   trace: CaptureMode;
@@ -20,9 +21,26 @@ export interface EnvConfig {
 
 /**
  * Loads config/<ENV>.json (ENV defaults to "qa").
- * Overrides: BROWSER=chromium|firefox|webkit, HEADED=1 (visible browser), BASE_URL=<url>, VIDEO / TRACE=off|on|retain-on-failure, RETRIES=<n>, WORKERS=<n>.
+ * "browser" may list several browsers ("chromium,firefox"); run them all with utils/runBrowsers.ts (npm run test:bdd).
+ * Overrides: BROWSER=chromium|firefox|webkit (comma-separated for several), HEADED=1 (visible browser), BASE_URL=<url>, VIDEO / TRACE=off|on|retain-on-failure, RETRIES=<n>, WORKERS=<n>.
  */
-function loadConfig(): EnvConfig & { env: string } {
+function parseBrowsers(value: string): BrowserName[] {
+  const list = [
+    ...new Set(
+      value
+        .split(',')
+        .map((b) => b.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+  const bad = list.filter((b) => !BROWSERS.includes(b as BrowserName));
+  if (list.length === 0 || bad.length > 0) {
+    throw new Error(`Unsupported browser "${bad.join(', ') || value}". Use one or more of: ${BROWSERS.join(', ')}`);
+  }
+  return list as BrowserName[];
+}
+
+function loadConfig() {
   const env = (process.env.ENV || 'qa').toLowerCase();
   const file = path.resolve(__dirname, '..', 'config', `${env}.json`);
   if (!fs.existsSync(file)) {
@@ -31,10 +49,7 @@ function loadConfig(): EnvConfig & { env: string } {
   }
   const cfg: EnvConfig = JSON.parse(fs.readFileSync(file, 'utf-8'));
 
-  if (process.env.BROWSER) cfg.browser = process.env.BROWSER.toLowerCase() as BrowserName;
-  if (!BROWSERS.includes(cfg.browser)) {
-    throw new Error(`Unsupported browser "${cfg.browser}". Use one of: ${BROWSERS.join(', ')}`);
-  }
+  const browsers = parseBrowsers(process.env.BROWSER || cfg.browser);
   if (process.env.HEADED === '1') cfg.headless = false;
   if (process.env.VIDEO) cfg.video = process.env.VIDEO as CaptureMode;
   if (process.env.TRACE) cfg.trace = process.env.TRACE as CaptureMode;
@@ -53,7 +68,16 @@ function loadConfig(): EnvConfig & { env: string } {
   }
   if (process.env.BASE_URL) cfg.baseUrl = process.env.BASE_URL;
 
-  return { env, ...cfg };
+  // Reports of a multi-browser run are split per browser: cucumber-report/<browser>/
+  const reportRoot = path.resolve(__dirname, '..', 'cucumber-report');
+  // REPORT_DIR is set by utils/runBrowsers.ts for each browser it launches
+  const reportDir = process.env.REPORT_DIR
+    ? path.resolve(process.env.REPORT_DIR)
+    : browsers.length > 1
+      ? path.join(reportRoot, browsers[0])
+      : reportRoot;
+
+  return { env, ...cfg, browsers, browser: browsers[0], reportRoot, reportDir };
 }
 
 export const config = loadConfig();

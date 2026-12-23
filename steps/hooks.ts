@@ -19,6 +19,7 @@ export class CustomWorld extends World {
   context!: BrowserContext;
   page!: Page;
   testData: Record<string, any> = {};
+  alertText = '';
   constructor(options: IWorldOptions) {
     super(options);
   }
@@ -26,7 +27,7 @@ export class CustomWorld extends World {
 setWorldConstructor(CustomWorld);
 setDefaultTimeout(config.timeouts.test);
 
-const REPORT_DIR = path.resolve(__dirname, '..', 'cucumber-report');
+const REPORT_DIR = config.reportDir;
 const VIDEO_DIR = path.join(REPORT_DIR, 'videos');
 const TRACE_DIR = path.join(REPORT_DIR, 'traces');
 const SCREENSHOT_DIR = path.join(REPORT_DIR, 'screenshots');
@@ -36,6 +37,12 @@ let browser: Browser;
 const fileSafe = (text: string) => text.replace(/[^a-z0-9]+/gi, '_');
 
 BeforeAll(async () => {
+  if (config.browsers.length > 1) {
+    console.warn(
+      `Multiple browsers configured (${config.browsers.join(', ')}) but this process runs only ${config.browser}. ` +
+        'Use "npm run test:bdd" to run all of them.',
+    );
+  }
   console.log(`Running on ENV=${config.env} BROWSER=${config.browser} URL=${config.baseUrl}`);
   browser = await launchers[config.browser].launch({ headless: config.headless });
 });

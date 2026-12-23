@@ -1,0 +1,9 @@
+{
+  "Automated - DMSG-TC-002: Verify customer can send a message with all details filled": {
+    "dialogTitle": "New message",
+    "email": "test.customer@example.com",
+    "name": "Test Customer",
+    "message": "Hello, is the Samsung galaxy s6 in stock?",
+    "confirmation": "Thanks for the message!!"
+  }
+}

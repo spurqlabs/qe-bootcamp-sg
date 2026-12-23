@@ -13,10 +13,9 @@ on:
         options: [qa, stage, prod]
         default: qa
       browser:
-        description: Browser
-        type: choice
-        options: [chromium, firefox, webkit]
-        default: chromium
+        description: Browser(s), comma-separated e.g. chromium,firefox (empty = browsers in config/<env>.json)
+        type: string
+        default: ''
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -49,7 +48,7 @@ jobs:
     timeout-minutes: 30
     env:
       ENV: ${{ inputs.env || 'qa' }}
-      BROWSER: ${{ inputs.browser || 'chromium' }}
+      BROWSER: ${{ inputs.browser }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,18 +59,22 @@ jobs:
 
       - run: npm ci
 
+      - name: Resolve browsers (from BROWSER input or config/<env>.json)
+        id: browsers
+        run: echo "list=$(npx tsx utils/runBrowsers.ts --list)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ env.BROWSER }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ steps.browsers.outputs.list }}-${{ hashFiles('package-lock.json') }}
 
-      - name: Install Playwright browser and OS dependencies
-        run: npx playwright install --with-deps ${{ env.BROWSER }}
+      - name: Install Playwright browsers and OS dependencies
+        run: npx playwright install --with-deps ${{ steps.browsers.outputs.list }}
 
-      - name: Cucumber smoke tests
-        run: npx cucumber-js --tags @smoke
+      - name: Cucumber smoke tests (every resolved browser)
+        run: npm run test:smoke
 
       - name: Flaky scenario report
         if: ${{ !cancelled() }}
@@ -81,7 +84,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: cucumber-report-${{ env.ENV }}-${{ env.BROWSER }}
+          name: cucumber-report-${{ env.ENV }}-${{ steps.browsers.outputs.list }}
           path: cucumber-report/
           if-no-files-found: ignore
           retention-days: 14
